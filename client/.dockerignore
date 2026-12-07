@@ -1,0 +1,7 @@
+*
+!package*.json
+!index.html
+!rspack.config.cjs
+!nginx.conf
+!src/
+!src/**

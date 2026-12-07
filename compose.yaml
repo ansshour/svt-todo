@@ -1,0 +1,53 @@
+name: svt-todo
+services:
+  client:
+    build: ./client
+    ports:
+      - "127.0.0.1:3040:80"
+    depends_on:
+      - server
+
+  server:
+    build: ./server
+    environment:
+      COURSE_LOGIN: ${COURSE_LOGIN:?}
+      COURSE_FULL_NAME: ${COURSE_FULL_NAME:?}
+      API_TOKEN: ${API_TOKEN:?}
+      PGHOST: db
+      PGDATABASE: todo
+      PGUSER: todo_app
+      PGPASSWORD: ${APP_DB_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  adminer:
+    image: adminer:6-standalone
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:3041:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:?}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-tasks.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "todo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  data:
